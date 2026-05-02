@@ -1,0 +1,1218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Graph Coloring — Chromatic Number Visualizer</title>
+<style>
+:root{
+  --bg:#0d1117;--panel:#161b22;--surface:#1c2333;--border:#30363d;
+  --accent:#58a6ff;--accent2:#7c3aed;--green:#3fb950;--yellow:#d29922;
+  --red:#f85149;--orange:#e3b341;--text:#c9d1d9;--muted:#8b949e;
+  --c0:#ef4444;--c1:#3b82f6;--c2:#22c55e;--c3:#f59e0b;
+  --c4:#a855f7;--c5:#ec4899;--c6:#14b8a6;--c7:#f97316;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);font-size:14px}
+
+/* HEADER */
+.site-header{background:var(--panel);border-bottom:1px solid var(--border);padding:11px 20px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+.site-header h1{font-size:1.05rem;font-weight:700;display:flex;align-items:center;gap:8px}
+.header-badges{display:flex;gap:6px}
+.badge-np{background:var(--accent2);color:#fff;padding:3px 10px;border-radius:12px;font-size:.68rem;font-weight:700;letter-spacing:.05em}
+.badge-dec{background:transparent;border:1px solid var(--accent);color:var(--accent);padding:3px 10px;border-radius:12px;font-size:.68rem;font-weight:700;letter-spacing:.05em}
+
+/* NAV */
+.nav-bar{background:var(--panel);border-bottom:1px solid var(--border);padding:0 16px;display:flex;gap:2px;overflow-x:auto}
+.nav-tab{padding:10px 15px;font-size:.82rem;font-weight:600;color:var(--muted);cursor:pointer;border:none;background:transparent;border-bottom:2px solid transparent;transition:all .2s;white-space:nowrap}
+.nav-tab:hover{color:var(--text)}
+.nav-tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+
+/* PAGES */
+.page{display:none}.page.active{display:block}
+
+/* TWO-COL */
+.two-col{display:flex;min-height:calc(100vh - 94px)}
+.left-col{width:298px;flex-shrink:0;background:var(--panel);border-right:1px solid var(--border);padding:14px;overflow-y:auto}
+.right-col{flex:1;padding:16px;overflow-y:auto}
+
+/* CARD */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:13px;margin-bottom:11px}
+.card-title{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:9px}
+
+/* FORM */
+select,input[type=text]{width:100%;padding:7px 9px;background:#0d1117;color:var(--text);border:1px solid var(--border);border-radius:6px;font-size:.81rem;margin-bottom:7px}
+select:focus,input:focus{outline:1px solid var(--accent);border-color:var(--accent)}
+input[type=range]{width:100%;accent-color:var(--accent);margin-bottom:3px}
+label{font-size:.73rem;color:var(--muted);display:block;margin-bottom:3px}
+
+/* BUTTONS */
+.btn{padding:7px 11px;border:none;border-radius:6px;font-size:.77rem;font-weight:600;cursor:pointer;transition:all .15s}
+.btn-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:5px}
+.btn-build{background:var(--accent);color:#000;width:100%;padding:8px}
+.btn-build:hover{background:#79b8ff}
+.btn-sec{background:#1c2333;color:var(--text);border:1px solid var(--border)}
+.btn-sec:hover{background:#253047}
+.btn-play{background:#238636;color:#fff}
+.btn-play:hover{background:#2ea043}
+.btn-pause{background:#9e6a03;color:#fff}
+.btn-pause:hover{background:#bb8009}
+.btn-reset{background:#21262d;color:var(--red);border:1px solid var(--border);width:100%;margin-top:4px}
+.btn-reset:hover{background:#2d1c1c}
+.btn-full{width:100%}
+
+/* STAT */
+.stat-row{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid #21262d;font-size:.77rem}
+.stat-row:last-child{border-bottom:none}
+.stat-label{color:var(--muted)}
+.stat-val{font-family:'SF Mono',Consolas,monospace;font-weight:600}
+.status-pill{padding:2px 8px;border-radius:10px;font-size:.67rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.pill-idle{background:#21262d;color:var(--muted)}
+.pill-running{background:#1a3a1a;color:var(--green)}
+.pill-done{background:#1a2a4a;color:var(--accent)}
+
+/* SVG GRAPH */
+#graphCanvas{width:100%;height:440px;background:#090e18;border:1px solid var(--border);border-radius:8px;display:block}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:9px}
+.legend-item{display:flex;align-items:center;gap:5px;font-size:.72rem;color:var(--muted)}
+.leg-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+
+/* STEP BOX */
+.step-box{background:#090e18;border:1px solid var(--border);border-radius:6px;padding:11px 13px;font-size:.8rem;line-height:1.7;min-height:52px;border-left:3px solid var(--accent)}
+
+/* PSEUDOCODE */
+.pc-wrap{background:#090e18;border:1px solid var(--border);border-radius:6px;padding:11px;overflow-x:auto}
+pre.pc{font-family:'SF Mono',Consolas,monospace;font-size:.76rem;line-height:1.8;color:#8b949e;white-space:pre}
+
+/* INNER TABS */
+.inner-tabs{display:flex;gap:4px;margin-bottom:11px;flex-wrap:wrap}
+.itab{padding:4px 11px;border-radius:20px;font-size:.72rem;font-weight:600;cursor:pointer;border:1px solid var(--border);background:transparent;color:var(--muted)}
+.itab.active{background:var(--accent);color:#000;border-color:var(--accent)}
+
+/* COMPARISON TABLE */
+.cmp-table{width:100%;border-collapse:collapse;font-size:.79rem}
+.cmp-table th{padding:7px 9px;text-align:left;font-size:.69rem;color:var(--muted);border-bottom:1px solid var(--border);font-weight:600;text-transform:uppercase;letter-spacing:.07em}
+.cmp-table td{padding:7px 9px;border-bottom:1px solid #21262d}
+.cmp-table tr:last-child td{border-bottom:none}
+.cmp-best{background:#0d2110}
+.bar-wrap{width:90px;height:5px;background:#21262d;border-radius:3px;overflow:hidden}
+.bar-fill{height:100%;border-radius:3px;transition:width .5s}
+
+/* COLLAPSIBLE */
+.coll-btn{width:100%;text-align:left;background:transparent;border:none;color:var(--text);cursor:pointer;font-size:.81rem;font-weight:600;padding:10px 13px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border)}
+.coll-btn:hover{background:#1c2333}
+.coll-body{padding:13px;font-size:.79rem;line-height:1.75;display:none}
+.coll-body.open{display:block}
+.coll-arrow{transition:transform .25s;font-size:.7rem;color:var(--muted)}
+.coll-btn.open .coll-arrow{transform:rotate(90deg)}
+
+/* NP PROOF */
+.proof-step{display:flex;gap:13px;margin-bottom:16px}
+.step-num{width:28px;height:28px;border-radius:50%;background:var(--accent2);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.8rem;flex-shrink:0;margin-top:2px}
+.step-body{font-size:.79rem;line-height:1.75}
+.step-body strong{color:var(--accent)}
+.reduction-box{background:#090e18;border:1px solid var(--border);border-radius:6px;padding:13px;margin:9px 0;font-family:'SF Mono',Consolas,monospace;font-size:.74rem;line-height:1.9;color:#8b949e}
+.reduction-box .arr{color:var(--accent);font-weight:700}
+.key-box{background:#0d1117;border-left:3px solid var(--accent2);padding:9px 13px;border-radius:0 6px 6px 0;margin:9px 0;font-size:.78rem;line-height:1.65}
+.key-box strong{color:#c084fc}
+.proof-section{margin-bottom:26px}
+.proof-section h3{font-size:.84rem;font-weight:700;margin-bottom:9px;color:var(--accent);padding-bottom:5px;border-bottom:1px solid var(--border)}
+
+/* CLASS GRID */
+.class-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:11px 0}
+.class-card{background:#090e18;border:1px solid var(--border);border-radius:6px;padding:11px}
+.class-card .class-name{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px}
+.class-card p{font-size:.74rem;line-height:1.6;color:var(--muted)}
+.class-P .class-name{color:#22c55e}.class-NP .class-name{color:var(--accent)}
+.class-NPC .class-name{color:var(--accent2)}.class-NPH .class-name{color:var(--red)}
+
+/* LEARN */
+.learn-wrap{max-width:840px;margin:0 auto;padding:22px 16px}
+.learn-section{margin-bottom:30px}
+.learn-section h2{font-size:.95rem;font-weight:700;margin-bottom:14px;padding-bottom:7px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:7px}
+.quick-ref{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.ref-card{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:11px}
+.ref-card .ref-label{font-size:.67rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:5px}
+.ref-card .ref-val{font-family:'SF Mono',Consolas,monospace;font-size:.76rem;line-height:1.7}
+.algo-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:11px;margin-bottom:14px}
+.algo-card{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:13px}
+.algo-card .algo-name{font-size:.77rem;font-weight:700;margin-bottom:3px}
+.algo-card .algo-complexity{font-size:.67rem;font-family:'SF Mono',Consolas,monospace;margin-bottom:7px;padding:2px 6px;border-radius:4px;display:inline-block}
+.algo-card p{font-size:.74rem;line-height:1.65;color:var(--muted)}
+.warn-box{background:#2d1c0a;border:1px solid #6e3d0a;border-radius:6px;padding:11px;font-size:.77rem;line-height:1.65;margin:9px 0}
+.warn-box strong{color:var(--orange)}
+
+/* COMPARISON PAGE */
+.compare-wrap{padding:16px;max-width:1060px}
+.side-by-side{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.side-card{background:var(--surface);border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.side-header{padding:9px 13px;font-size:.77rem;font-weight:700;display:flex;align-items:center;gap:7px}
+.side-body{padding:13px}
+
+/* BENCHMARK */
+.bench-wrap{padding:16px;max-width:880px}
+.bench-bar-row{display:flex;align-items:center;gap:9px;margin-bottom:7px;font-size:.77rem}
+.bench-label{width:150px;color:var(--muted);text-align:right;flex-shrink:0}
+.bench-bar-outer{flex:1;height:20px;background:#090e18;border-radius:4px;overflow:hidden;border:1px solid var(--border)}
+.bench-bar-inner{height:100%;border-radius:4px;display:flex;align-items:center;padding-left:7px;font-size:.69rem;font-weight:700;color:#000;transition:width .6s ease}
+.bench-val{width:55px;font-family:'SF Mono',Consolas,monospace;font-size:.74rem}
+
+/* MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:200;align-items:center;justify-content:center}
+.modal-overlay.show{display:flex}
+.modal{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:22px;max-width:400px;width:90%;text-align:center}
+.modal h3{font-size:1rem;margin-bottom:9px;color:var(--orange)}
+.modal p{font-size:.8rem;color:var(--muted);line-height:1.6;margin-bottom:14px}
+.modal-btns{display:flex;gap:7px;justify-content:center}
+
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:#30363d;border-radius:3px}
+@media(max-width:720px){.two-col{flex-direction:column}.left-col{width:100%;border-right:none;border-bottom:1px solid var(--border)}.algo-cards,.quick-ref,.class-grid,.side-by-side{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="warnModal">
+  <div class="modal">
+    <h3>⚠️ Exact Backtracking Warning</h3>
+    <p>Large graph detected. Exact backtracking runs in <strong>O(k^V)</strong> and may freeze the browser for large graphs.</p>
+    <div class="modal-btns">
+      <button class="btn btn-play" onclick="closeModal(true)">Run Anyway</button>
+      <button class="btn btn-reset" onclick="closeModal(false)">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- HEADER -->
+<header class="site-header">
+  <h1><span>⬡</span> Graph Coloring — Chromatic Number</h1>
+  <div class="header-badges">
+    <span class="badge-np">NP-COMPLETE</span>
+    <span class="badge-dec">DECISION PROBLEM</span>
+  </div>
+</header>
+
+<!-- NAV -->
+<nav class="nav-bar">
+  <button class="nav-tab active" onclick="showPage('visualizer',this)">🔬 Visualizer</button>
+  <button class="nav-tab" onclick="showPage('learn',this)">📖 Learn</button>
+  <button class="nav-tab" onclick="showPage('np',this)">🔐 NP-Completeness</button>
+  <button class="nav-tab" onclick="showPage('comparison',this)">⚖️ Comparison</button>
+  <button class="nav-tab" onclick="showPage('benchmark',this)">📊 Benchmark</button>
+</nav>
+
+<!-- ═══ PAGE: VISUALIZER ═══ -->
+<div id="page-visualizer" class="page active">
+<div class="two-col">
+
+<!-- LEFT -->
+<div class="left-col">
+  <div class="card">
+    <div class="card-title">📐 Graph Input</div>
+    <label>Preset Examples</label>
+    <select id="presetSelect" onchange="onPresetChange()">
+      <option value="petersen">Petersen-like (5v, 6e) — χ=3</option>
+      <option value="cycle6">Cycle C₆ (6v, 6e) — χ=2</option>
+      <option value="complete4">Complete K₄ (4v, 6e) — χ=4</option>
+      <option value="bipartite">Bipartite K₃,₃ (6v, 9e) — χ=2</option>
+      <option value="wheel">Wheel W₅ (6v, 10e) — χ=4</option>
+      <option value="custom">✏️ Custom…</option>
+    </select>
+    <div id="customArea" style="display:none">
+      <label>Vertices (comma-separated): e.g. 0,1,2,3</label>
+      <input type="text" id="customV" placeholder="0,1,2,3,4"/>
+      <label>Edges (space-separated): e.g. 0-1 1-2 2-0</label>
+      <input type="text" id="customE" placeholder="0-1 1-2 2-0 0-3"/>
+      <button class="btn btn-build btn-full" onclick="applyCustom()">Apply Graph</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">⚙️ Algorithm</div>
+    <select id="algSelect" onchange="onAlgChange()">
+      <option value="welsh">Welsh-Powell Greedy</option>
+      <option value="dsatur">DSatur Heuristic</option>
+      <option value="greedy">Simple Greedy</option>
+      <option value="exact">Exact Backtracking</option>
+    </select>
+    <div id="algCxLabel" style="font-size:.71rem;color:var(--muted);text-align:center;padding:3px 0">O(V log V + V·E) — near-optimal</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">▶ Playback</div>
+    <div style="display:flex;justify-content:space-between;font-size:.71rem;color:var(--muted);margin-bottom:3px"><span>Speed</span><span id="speedLabel">600ms/step</span></div>
+    <input type="range" id="speedSlider" min="100" max="2000" value="600" step="100" oninput="document.getElementById('speedLabel').textContent=this.value+'ms/step'"/>
+    <button class="btn btn-build btn-full" id="buildBtn" onclick="buildSteps()">⚡ Build Steps</button>
+    <div class="btn-grid" style="margin-top:5px">
+      <button class="btn btn-sec" onclick="doStep()">▶| Step</button>
+      <button class="btn btn-play" onclick="doPlay()">▶ Play</button>
+      <button class="btn btn-pause" onclick="doPause()">⏸ Pause</button>
+      <button class="btn btn-sec" onclick="doPause();stepIndex=0;doPlay()">↩ Replay</button>
+    </div>
+    <button class="btn btn-reset btn-full" onclick="doReset()">↺ Reset</button>
+    <div id="stepCounterLabel" style="text-align:center;font-size:.74rem;color:var(--muted);margin-top:7px">Step — / —</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">📊 Live Statistics</div>
+    <div class="stat-row"><span class="stat-label">Status</span><span id="statusPill" class="status-pill pill-idle">Idle</span></div>
+    <div class="stat-row"><span class="stat-label">Vertices</span><span class="stat-val" id="statV">—</span></div>
+    <div class="stat-row"><span class="stat-label">Edges</span><span class="stat-val" id="statE">—</span></div>
+    <div class="stat-row"><span class="stat-label">Colors Used</span><span class="stat-val" id="statC">—</span></div>
+    <div class="stat-row"><span class="stat-label">Operations</span><span class="stat-val" id="statOps">0</span></div>
+    <div class="stat-row"><span class="stat-label">χ(G) Optimal</span><span class="stat-val" id="statChi">—</span></div>
+  </div>
+</div>
+
+<!-- RIGHT -->
+<div class="right-col">
+
+  <!-- Overview collapsible -->
+  <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;margin-bottom:13px;overflow:hidden">
+    <button class="coll-btn open" id="ovBtn" onclick="toggleColl('ovBody','ovBtn')">
+      💡 What is the Graph Coloring Decision Problem — and why does it matter?
+      <span class="coll-arrow">▶</span>
+    </button>
+    <div class="coll-body open" id="ovBody">
+      <p style="margin-bottom:9px">Given an undirected graph <strong>G = (V, E)</strong> and integer <strong>k</strong>: <em>can the vertices of G be colored with at most k colors so that no two adjacent vertices share the same color?</em> The smallest valid k is the <strong>chromatic number χ(G)</strong>.</p>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:9px">
+        <div class="key-box"><strong>📌 Decision</strong><br>Given G and k — is χ(G) ≤ k? YES or NO.</div>
+        <div class="key-box"><strong>🌍 Applications</strong><br>Exam scheduling, register allocation, frequency assignment, map coloring.</div>
+        <div class="key-box"><strong>⚡ Why Hard?</strong><br>NP-complete for k ≥ 3. But 2-Coloring ∈ P via BFS in O(V+E).</div>
+      </div>
+      <p style="font-size:.74rem;color:var(--muted)"><strong>Quick start:</strong> Choose a preset → select algorithm → press <strong>⚡ Build Steps</strong> → use <strong>▶| Step</strong> or <strong>▶ Play</strong>.</p>
+    </div>
+  </div>
+
+  <!-- Graph + viz tabs -->
+  <div class="card">
+    <div class="inner-tabs">
+      <button class="itab active" onclick="setVizMode('single',this)">Single Algorithm</button>
+      <button class="itab" onclick="setVizMode('compare',this)">Side-by-Side Comparison</button>
+    </div>
+    <div id="singleMode">
+      <svg id="graphCanvas" viewBox="0 0 700 440"></svg>
+      <div id="legendBox" class="legend"></div>
+    </div>
+    <div id="compareMode" style="display:none">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:11px">
+        <div>
+          <div style="text-align:center;font-size:.71rem;color:var(--red);font-weight:700;letter-spacing:.07em;margin-bottom:5px;text-transform:uppercase">Exact Backtracking</div>
+          <svg id="cmp1" viewBox="0 0 360 240" style="width:100%;height:200px;background:#090e18;border:1px solid var(--border);border-radius:6px;display:block"></svg>
+          <p id="cmpLbl1" style="text-align:center;font-size:.74rem;color:var(--muted);margin-top:4px">—</p>
+        </div>
+        <div>
+          <div style="text-align:center;font-size:.71rem;color:var(--green);font-weight:700;letter-spacing:.07em;margin-bottom:5px;text-transform:uppercase">Welsh-Powell</div>
+          <svg id="cmp2" viewBox="0 0 360 240" style="width:100%;height:200px;background:#090e18;border:1px solid var(--border);border-radius:6px;display:block"></svg>
+          <p id="cmpLbl2" style="text-align:center;font-size:.74rem;color:var(--muted);margin-top:4px">—</p>
+        </div>
+      </div>
+      <button class="btn btn-build btn-full" style="margin-top:9px" onclick="runComparison()">⚡ Run Comparison</button>
+    </div>
+  </div>
+
+  <!-- Step + pseudocode card -->
+  <div class="card">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:9px">
+      <div>
+        <div style="font-weight:700;font-size:.88rem" id="algTitle">Welsh-Powell</div>
+        <div style="font-size:.71rem;color:var(--muted)" id="algComplexity">O(V log V + V·E)</div>
+      </div>
+      <div id="decisionBadge" style="padding:3px 11px;border-radius:20px;font-size:.71rem;font-weight:700;background:#1a2a4a;color:var(--accent)">—</div>
+    </div>
+    <div style="margin-bottom:11px">
+      <div class="card-title" style="margin-bottom:5px">Step Explanation</div>
+      <div class="step-box" id="stepExplanation">Click <strong>⚡ Build Steps</strong>, then <strong>▶| Step</strong> or <strong>▶ Play</strong> to walk through the algorithm one step at a time.</div>
+    </div>
+    <div class="inner-tabs">
+      <button class="itab active" onclick="setPcTab('pc',this)">Pseudocode</button>
+      <button class="itab" onclick="setPcTab('cx',this)">Time Complexity</button>
+    </div>
+    <div id="pcPanel"><div class="pc-wrap"><pre class="pc" id="pseudocodeBox">Select an algorithm to see pseudocode.</pre></div></div>
+    <div id="cxPanel" style="display:none"><div class="pc-wrap"><pre class="pc" id="complexityBox">Select an algorithm to see complexity.</pre></div></div>
+  </div>
+
+  <!-- Comparison table -->
+  <div class="card">
+    <div class="card-title">📊 Algorithm Comparison</div>
+    <table class="cmp-table">
+      <thead><tr><th>Algorithm</th><th>Colors</th><th>vs χ(G)</th><th>Complexity</th><th>Quality</th></tr></thead>
+      <tbody id="cmpBody"><tr><td colspan="5" style="text-align:center;color:var(--muted);padding:13px;font-size:.77rem">Run ⚡ Build Steps to populate comparison</td></tr></tbody>
+    </table>
+    <div style="margin-top:9px;padding-top:9px;border-top:1px solid var(--border);display:flex;justify-content:space-between;font-size:.77rem">
+      <span style="color:var(--muted)">Chromatic Number χ(G)</span>
+      <span style="font-family:'SF Mono',Consolas,monospace;font-weight:700;color:var(--accent)" id="chiDisplay">—</span>
+    </div>
+  </div>
+
+  <!-- Growth chart -->
+  <div class="card">
+    <div class="card-title">📈 Operation Growth — Brute-Force vs Practical Algorithms</div>
+    <svg id="growthChart" viewBox="0 0 700 240" style="width:100%;height:240px;background:#090e18;border-radius:6px;display:block"></svg>
+  </div>
+
+</div><!-- end right-col -->
+</div><!-- end two-col -->
+</div><!-- end visualizer page -->
+
+<!-- ═══ PAGE: LEARN ═══ -->
+<div id="page-learn" class="page">
+<div class="learn-wrap">
+  <div class="learn-section">
+    <h2>📋 Quick Reference — Graph Coloring at a Glance</h2>
+    <div class="quick-ref">
+      <div class="ref-card"><div class="ref-label">Problem Type</div><div class="ref-val">Graph Coloring Decision<br>Output: YES / NO</div></div>
+      <div class="ref-card"><div class="ref-label">Input</div><div class="ref-val">Graph G = (V, E)<br>integer k (color limit)</div></div>
+      <div class="ref-card"><div class="ref-label">Certificate</div><div class="ref-val">color(v) ∈ {1..k} for all v<br>valid k-coloring</div></div>
+      <div class="ref-card"><div class="ref-label">Decision</div><div class="ref-val">χ(G) ≤ k → YES<br>χ(G) > k → NO</div></div>
+      <div class="ref-card"><div class="ref-label">Complexity</div><div class="ref-val">Backtrack: O(k^V) exact<br>Welsh-Powell: O(V²) practical<br>DSatur: O(V²) near-optimal</div></div>
+      <div class="ref-card"><div class="ref-label">NP Status</div><div class="ref-val">NP-complete (k ≥ 3)<br>In NP + NP-hard via 3-Coloring</div></div>
+      <div class="ref-card"><div class="ref-label">Greedy May Fail</div><div class="ref-val">Uses up to Δ+1 colors<br>vs optimal χ(G)</div></div>
+      <div class="ref-card"><div class="ref-label">2-Coloring</div><div class="ref-val">Bipartiteness via BFS<br>O(V+E) — in P</div></div>
+    </div>
+  </div>
+
+  <div class="learn-section">
+    <h2>⚙️ Algorithm Strategy Map</h2>
+    <p style="font-size:.79rem;color:var(--muted);margin-bottom:13px">Three fundamentally different strategies with distinct trade-offs between speed, accuracy, and complexity.</p>
+    <div class="algo-cards">
+      <div class="algo-card">
+        <div class="algo-name" style="color:var(--red)">⚡ Exact Backtracking</div>
+        <span class="algo-complexity" style="background:#2d1010;color:var(--red)">O(k^V) — Exact</span>
+        <p>Tries every valid color assignment recursively, pruning branches when isSafe fails. Guaranteed to find χ(G) but exponential. Practical only for |V| ≤ 15–20.</p>
+      </div>
+      <div class="algo-card">
+        <div class="algo-name" style="color:var(--accent)">📊 Welsh-Powell</div>
+        <span class="algo-complexity" style="background:#0d1f3a;color:var(--accent)">O(V log V + V·E)</span>
+        <p>Sort vertices by degree descending, assign smallest available color. High-degree vertices are constrained most — resolving first reduces future conflicts.</p>
+      </div>
+      <div class="algo-card">
+        <div class="algo-name" style="color:var(--green)">🎯 DSatur</div>
+        <span class="algo-complexity" style="background:#0d2410;color:var(--green)">O(V²) — Near-Optimal</span>
+        <p>Dynamically choose vertex with highest saturation (# distinct neighbor colors). Adapts to partial coloring. Often matches χ(G) on sparse graphs.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="learn-section">
+    <h2>📖 Problem Definition &amp; Applications</h2>
+    <div class="pc-wrap" style="margin-bottom:13px"><pre class="pc">Given:   Undirected graph G = (V, E), integer k ≥ 1
+Find:    color: V → {1, 2, ..., k} such that
+         for every (u,v) ∈ E: color(u) ≠ color(v)
+Decide:  Does such a coloring exist? (YES/NO)
+Optimize: Find minimum k — the chromatic number χ(G)</pre></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px">
+      <div class="key-box"><strong>📅 Exam Scheduling</strong><br>Vertices = exams, edges = students sharing both. k-coloring = schedule with k time slots. No student has two exams at the same time.</div>
+      <div class="key-box"><strong>💻 Register Allocation</strong><br>Variables live at same time → edge. Coloring = register assignment. χ(G) = minimum registers needed.</div>
+      <div class="key-box"><strong>📡 Frequency Assignment</strong><br>Adjacent radio cells must use different frequencies. k-coloring = channel plan using k frequencies.</div>
+      <div class="key-box"><strong>🗺️ Map Coloring</strong><br>Adjacent regions need different colors. Four Color Theorem: any planar map needs at most 4 colors (χ ≤ 4 for planar graphs).</div>
+    </div>
+  </div>
+
+  <div class="learn-section">
+    <h2>⏱️ Greedy Design Paradigm</h2>
+    <div class="pc-wrap" style="margin-bottom:11px"><pre class="pc">GreedyColoring(G, order):
+  for each vertex v in order:
+    forbidden = { color(u) : (u,v) ∈ E, u already colored }
+    color(v) = smallest color NOT in forbidden
+  return coloring</pre></div>
+    <div class="warn-box"><strong>⚠️ Greedy can exceed χ(G).</strong> On adversarially ordered graphs, greedy may use Δ+1 colors while true χ(G) is much smaller. Welsh-Powell (sort by degree) and DSatur (dynamic saturation) are significantly better.</div>
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:14px;margin-top:12px">
+      <div style="font-size:.8rem;font-weight:700;margin-bottom:8px;color:var(--accent)">🔍 Worked Example — Coloring K₄</div>
+      <div class="pc-wrap"><pre class="pc">Complete graph K₄: every vertex → every other. χ(K₄) = 4.
+
+Welsh-Powell: all degree 3 → keep index order.
+Step 1: color(0) = 1  (no neighbors colored)
+Step 2: color(1) = 2  (neighbor 0 uses 1 → pick 2)
+Step 3: color(2) = 3  (neighbors 0,1 use 1,2 → pick 3)
+Step 4: color(3) = 4  (neighbors 0,1,2 use 1,2,3 → pick 4)
+Result: 4 colors = χ(K₄) ✓  greedy is optimal here.</pre></div>
+    </div>
+  </div>
+
+  <div class="learn-section">
+    <h2>🔑 Key Concept Boxes</h2>
+    <div class="class-grid">
+      <div class="class-card class-P"><div class="class-name">Class P</div><p>Solvable in polynomial time O(nᵏ). 2-Coloring (bipartiteness via BFS), shortest paths. "Efficiently solvable."</p></div>
+      <div class="class-card class-NP"><div class="class-name">Class NP</div><p>YES answers verifiable in polynomial time. P ⊆ NP. Whether P = NP is the greatest open problem in CS.</p></div>
+      <div class="class-card class-NPC"><div class="class-name">NP-Complete</div><p>In NP AND NP-hard. Solving any one in poly-time would collapse NP to P. k-Coloring (k ≥ 3) is NP-complete.</p></div>
+      <div class="class-card class-NPH"><div class="class-name">Certificate &amp; Verifier</div><p>Certificate = a proposed coloring. Verifier checks every edge (u,v): color(u) ≠ color(v) in O(E). ∴ k-Coloring ∈ NP.</p></div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ═══ PAGE: NP-COMPLETENESS ═══ -->
+<div id="page-np" class="page">
+<div style="max-width:820px;margin:0 auto;padding:22px 16px">
+
+  <div style="text-align:center;margin-bottom:26px">
+    <h2 style="font-size:1.25rem;font-weight:800;margin-bottom:5px">🔐 Why k-Coloring is NP-Complete</h2>
+    <p style="font-size:.8rem;color:var(--muted)">A complete proof using certificates, polynomial verification, and a reduction from 3-Coloring.</p>
+  </div>
+
+  <!-- Roadmap -->
+  <div style="display:flex;margin-bottom:26px;background:var(--surface);border:1px solid var(--border);border-radius:8px;overflow:hidden">
+    <div style="flex:1;text-align:center;padding:13px 7px;border-right:1px solid var(--border)"><div style="font-size:1.1rem;margin-bottom:3px">🏷️</div><div style="font-size:.68rem;font-weight:700;color:var(--accent)">Step 1</div><div style="font-size:.7rem;color:var(--muted)">Show ∈ NP</div></div>
+    <div style="flex:1;text-align:center;padding:13px 7px;border-right:1px solid var(--border)"><div style="font-size:1.1rem;margin-bottom:3px">🔗</div><div style="font-size:.68rem;font-weight:700;color:var(--accent)">Step 2</div><div style="font-size:.7rem;color:var(--muted)">Reduce from 3-Col</div></div>
+    <div style="flex:1;text-align:center;padding:13px 7px;border-right:1px solid var(--border)"><div style="font-size:1.1rem;margin-bottom:3px">↔️</div><div style="font-size:.68rem;font-weight:700;color:var(--accent)">Step 3</div><div style="font-size:.7rem;color:var(--muted)">Both Directions</div></div>
+    <div style="flex:1;text-align:center;padding:13px 7px;border-right:1px solid var(--border)"><div style="font-size:1.1rem;margin-bottom:3px">⏱️</div><div style="font-size:.68rem;font-weight:700;color:var(--accent)">Step 4</div><div style="font-size:.7rem;color:var(--muted)">Polynomial f</div></div>
+    <div style="flex:1;text-align:center;padding:13px 7px"><div style="font-size:1.1rem;margin-bottom:3px">✅</div><div style="font-size:.68rem;font-weight:700;color:var(--green)">Step 5</div><div style="font-size:.7rem;color:var(--muted)">Conclude NP-C</div></div>
+  </div>
+
+  <!-- Foundation -->
+  <div class="proof-section">
+    <h3>Foundation: Complexity Classes</h3>
+    <div class="class-grid">
+      <div class="class-card class-P"><div class="class-name">Class P</div><p>Solvable in polynomial time. 2-Coloring (bipartiteness via BFS), sorting, shortest path. "Efficiently solvable."</p></div>
+      <div class="class-card class-NP"><div class="class-name">Class NP</div><p>YES answers verifiable in polynomial time. P ⊆ NP. Whether P = NP is unsolved.</p></div>
+      <div class="class-card class-NPC"><div class="class-name">NP-Hard</div><p>Every NP problem reduces to it in poly-time. At least as hard as all of NP. May or may not be in NP.</p></div>
+      <div class="class-card class-NPH"><div class="class-name">NP-Complete</div><p>Both in NP and NP-hard. If any one is solved in poly-time, all NP is solved. k-Coloring (k ≥ 3) is NP-complete.</p></div>
+    </div>
+  </div>
+
+  <!-- Problem statement -->
+  <div class="proof-section">
+    <h3>Problem Statement: k-Coloring Decision</h3>
+    <div class="pc-wrap"><pre class="pc">Input:    Undirected graph G = (V, E),  integer k ≥ 1
+Question: Does there exist color: V → {1, ..., k}
+          such that for all (u,v) ∈ E: color(u) ≠ color(v)?
+
+Worked Example:
+  G = triangle (3 vertices, 3 edges),  k = 3
+  Certificate: color(0)=1, color(1)=2, color(2)=3
+  Verify: edges (0,1),(1,2),(0,2) — all different colors ✓
+  Decision: YES</pre></div>
+  </div>
+
+  <!-- Step 1 -->
+  <div class="proof-section">
+    <h3>Step 1 — k-Coloring ∈ NP</h3>
+    <div class="proof-step">
+      <div class="step-num">1</div>
+      <div class="step-body"><strong>Certificate:</strong> A proposed color assignment <code>color(v) ∈ {1…k}</code> for every vertex v ∈ V. Size = |V| values — polynomial in input size. ✓</div>
+    </div>
+    <div class="proof-step">
+      <div class="step-num">2</div>
+      <div class="step-body"><strong>Verifier:</strong> For every edge (u,v) ∈ E, check <code>color(u) ≠ color(v)</code>. Total: |E| comparisons = <strong>O(E)</strong> — polynomial. ✓</div>
+    </div>
+    <div class="reduction-box">Verifier(G, k, certificate):
+  for each (u,v) in E:
+    if color(u) == color(v): REJECT   ← conflict!
+  ACCEPT                               ← valid k-coloring
+Time: O(|E|) — polynomial ✓</div>
+    <div class="key-box"><strong>Conclusion:</strong> Polynomial certificate + polynomial verifier → <strong>k-Coloring ∈ NP. ∎</strong></div>
+  </div>
+
+  <!-- Step 2 -->
+  <div class="proof-section">
+    <h3>Step 2 — Reduction: 3-Coloring ≤ₚ k-Coloring</h3>
+    <div class="proof-step">
+      <div class="step-num">!</div>
+      <div class="step-body"><strong>Known NP-Complete:</strong> 3-Coloring — is a given graph 3-colorable? (Proved NP-complete by Karp 1972.)</div>
+    </div>
+    <div class="proof-step">
+      <div class="step-num">f</div>
+      <div class="step-body"><strong>Construction f:</strong> Given 3-Coloring instance G = (V, E), build G' as follows:</div>
+    </div>
+    <div class="reduction-box">Source:  3-Coloring instance G = (V, E)
+         <span class="arr">───────────────────────────────► f(G) = G'</span>
+
+Construction f:
+  1. Add (k−3) new vertices  W = {w₁, w₂, …, w_{k-3}}
+  2. W forms a clique: add edge (wᵢ, wⱼ) for all i ≠ j
+  3. Connect every wᵢ to every v ∈ V
+
+Result:  G' = (V ∪ W,  E ∪ W-clique ∪ W-V-edges)
+Query:   Is G' k-colorable?</div>
+    <div class="key-box"><strong>Intuition:</strong> W is a clique → needs k−3 distinct colors {c₄…c_k}. Every v ∈ V connects to all wᵢ → V cannot use {c₄…c_k}. V is forced to use exactly 3 colors — a valid 3-coloring of G.</div>
+  </div>
+
+  <!-- Step 3 -->
+  <div class="proof-section">
+    <h3>Step 3 — Correctness: Both Directions</h3>
+    <div class="proof-step">
+      <div class="step-num">→</div>
+      <div class="step-body">
+        <strong>Forward (YES → YES):</strong> Suppose G is 3-colorable with {c₁,c₂,c₃}.<br>
+        Assign {c₄,…,c_k} to {w₁,…,w_{k-3}} (distinct — W is a clique).<br>
+        Every wᵢ–v edge: wᵢ uses c₄… but v uses only c₁,c₂,c₃ → no conflict.<br>
+        All original edges in E: preserved from G's 3-coloring → no conflict.<br>
+        <strong>∴ G' is k-colorable. ✓</strong>
+      </div>
+    </div>
+    <div class="proof-step">
+      <div class="step-num">←</div>
+      <div class="step-body">
+        <strong>Backward (YES → YES):</strong> Suppose G' is k-colorable with coloring φ.<br>
+        W is a clique → needs k−3 distinct colors. Call this set S.<br>
+        Every v ∈ V is adjacent to all wᵢ → φ(v) ∉ S for all v.<br>
+        V uses only colors from {1…k} \ S — exactly 3 colors.<br>
+        Those 3 colors form a valid coloring of G (edges in E preserved).<br>
+        <strong>∴ G is 3-colorable. ✓</strong>
+      </div>
+    </div>
+    <div class="key-box"><strong>If-and-only-if:</strong> G is 3-colorable ⟺ G' is k-colorable. The reduction is correct. ∎</div>
+  </div>
+
+  <!-- Step 4 -->
+  <div class="proof-section">
+    <h3>Step 4 — Polynomiality of f</h3>
+    <div class="proof-step">
+      <div class="step-num">⏱</div>
+      <div class="step-body">
+        f adds (k−3) vertices: O(k).<br>
+        Clique edges among W: O(k²).<br>
+        W–V edges: O(k·|V|).<br>
+        Total: <strong>O(k·|V| + k²)</strong>. For fixed k this is linear in |V| — polynomial. ✓
+      </div>
+    </div>
+  </div>
+
+  <!-- Step 5 -->
+  <div class="proof-section">
+    <h3>Step 5 — Conclusion</h3>
+    <div class="key-box" style="border-color:var(--green)">
+      <strong style="color:var(--green)">k-Coloring is NP-complete (for all k ≥ 3):</strong><br>
+      ① k-Coloring ∈ NP (polynomial verifier exists). ✓<br>
+      ② 3-Coloring ≤ₚ k-Coloring (polynomial construction f, correct in both directions). ✓<br>
+      Since 3-Coloring is NP-complete → k-Coloring is NP-hard.<br>
+      Combined: <strong>k-Coloring is NP-complete. ∎</strong>
+    </div>
+    <div class="key-box" style="margin-top:9px">
+      <strong>Why 2-Coloring is in P:</strong> A graph is 2-colorable iff it is bipartite. Bipartiteness is detected by BFS/DFS in O(V+E) — polynomial. 2-Coloring ∈ P, not NP-complete.
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ═══ PAGE: COMPARISON ═══ -->
+<div id="page-comparison" class="page">
+<div class="compare-wrap">
+  <h2 style="font-size:.95rem;font-weight:700;margin-bottom:5px;padding:16px 0 5px">⚖️ Algorithm Comparison</h2>
+  <p style="font-size:.79rem;color:var(--muted);margin-bottom:16px">Choose a preset and click <strong>Run All</strong> to compare all four algorithms on the same input simultaneously.</p>
+  <div style="display:flex;gap:9px;margin-bottom:16px;flex-wrap:wrap">
+    <select id="cmpPreset" style="width:210px">
+      <option value="petersen">Petersen-like (5v)</option>
+      <option value="cycle6">Cycle C₆ (6v)</option>
+      <option value="complete4">Complete K₄ (4v)</option>
+      <option value="bipartite">Bipartite K₃,₃ (6v)</option>
+      <option value="wheel">Wheel W₅ (6v)</option>
+    </select>
+    <button class="btn btn-build" onclick="runFullComparison()">⚡ Run All Algorithms</button>
+  </div>
+  <div class="side-by-side">
+    <div class="side-card"><div class="side-header" style="background:#2d1010;color:var(--red)">⚡ Exact Backtracking — O(k^V)</div><div class="side-body"><svg id="fullCmp1" viewBox="0 0 360 240" style="width:100%;height:170px;background:#090e18;border-radius:6px;display:block"></svg><div id="fullRes1" style="margin-top:7px;font-size:.77rem;color:var(--muted)">—</div></div></div>
+    <div class="side-card"><div class="side-header" style="background:#0d1f3a;color:var(--accent)">📊 Welsh-Powell — O(V log V)</div><div class="side-body"><svg id="fullCmp2" viewBox="0 0 360 240" style="width:100%;height:170px;background:#090e18;border-radius:6px;display:block"></svg><div id="fullRes2" style="margin-top:7px;font-size:.77rem;color:var(--muted)">—</div></div></div>
+    <div class="side-card"><div class="side-header" style="background:#0d2410;color:var(--green)">🎯 DSatur — O(V²)</div><div class="side-body"><svg id="fullCmp3" viewBox="0 0 360 240" style="width:100%;height:170px;background:#090e18;border-radius:6px;display:block"></svg><div id="fullRes3" style="margin-top:7px;font-size:.77rem;color:var(--muted)">—</div></div></div>
+    <div class="side-card"><div class="side-header" style="background:#1a1a10;color:var(--yellow)">🔶 Simple Greedy — O(V·E)</div><div class="side-body"><svg id="fullCmp4" viewBox="0 0 360 240" style="width:100%;height:170px;background:#090e18;border-radius:6px;display:block"></svg><div id="fullRes4" style="margin-top:7px;font-size:.77rem;color:var(--muted)">—</div></div></div>
+  </div>
+  <div class="card" style="margin-top:4px">
+    <div class="card-title">Full Comparison Table</div>
+    <table class="cmp-table">
+      <thead><tr><th>Algorithm</th><th>Colors</th><th>vs χ(G)</th><th>Complexity</th><th>Optimal?</th><th>Use Case</th></tr></thead>
+      <tbody id="fullCmpBody"><tr><td colspan="6" style="text-align:center;color:var(--muted);padding:13px">Click ⚡ Run All Algorithms</td></tr></tbody>
+    </table>
+  </div>
+</div>
+</div>
+
+<!-- ═══ PAGE: BENCHMARK ═══ -->
+<div id="page-benchmark" class="page">
+<div class="bench-wrap">
+  <h2 style="font-size:.95rem;font-weight:700;margin-bottom:5px;padding:16px 0 5px">📊 Performance Benchmark</h2>
+  <p style="font-size:.79rem;color:var(--muted);margin-bottom:16px">Compare how each algorithm scales with graph size. Click a graph type to benchmark it.</p>
+  <div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:18px">
+    <button class="btn btn-build" onclick="runBenchmark('random')">Random Graph</button>
+    <button class="btn btn-sec" onclick="runBenchmark('cycle')">Cycle Graph</button>
+    <button class="btn btn-sec" onclick="runBenchmark('complete')">Complete Graph</button>
+    <button class="btn btn-sec" onclick="runBenchmark('bipartite')">Bipartite Graph</button>
+  </div>
+  <div class="card" style="margin-bottom:14px">
+    <div class="card-title">Operations by Algorithm (n=8)</div>
+    <div id="benchBars"><div style="color:var(--muted);font-size:.77rem;text-align:center;padding:13px">Run a benchmark above</div></div>
+  </div>
+  <div class="card">
+    <div class="card-title">Growth Curve — Operations vs Graph Size</div>
+    <svg id="benchChart" viewBox="0 0 700 260" style="width:100%;height:260px;background:#090e18;border-radius:6px;display:block"></svg>
+  </div>
+  <div class="card" style="margin-top:11px">
+    <div class="card-title">Complexity Summary</div>
+    <table class="cmp-table">
+      <thead><tr><th>Algorithm</th><th>Time</th><th>Space</th><th>Exact?</th><th>Notes</th></tr></thead>
+      <tbody>
+        <tr><td style="color:var(--red)">Exact Backtracking</td><td>O(k^V)</td><td>O(V)</td><td style="color:var(--green)">✓ Yes</td><td style="color:var(--muted)">Practical |V| ≤ 15</td></tr>
+        <tr><td style="color:var(--accent)">Welsh-Powell</td><td>O(V log V + V·E)</td><td>O(V)</td><td style="color:var(--red)">✗ Heuristic</td><td style="color:var(--muted)">Often optimal in practice</td></tr>
+        <tr><td style="color:var(--green)">DSatur</td><td>O(V²)</td><td>O(V)</td><td style="color:var(--red)">✗ Heuristic</td><td style="color:var(--muted)">Best for sparse graphs</td></tr>
+        <tr><td style="color:var(--yellow)">Simple Greedy</td><td>O(V·E)</td><td>O(V)</td><td style="color:var(--red)">✗ Heuristic</td><td style="color:var(--muted)">Fastest, worst quality</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+</div>
+
+<script>
+// ════════════════════════════════════
+// DATA
+// ════════════════════════════════════
+const PRESETS={
+  petersen:{vertices:[0,1,2,3,4],edges:[[0,1],[0,2],[1,2],[1,3],[2,4],[3,4]],pos:[{x:200,y:80},{x:380,y:130},{x:320,y:280},{x:120,y:280},{x:80,y:130}]},
+  cycle6:{vertices:[0,1,2,3,4,5],edges:[[0,1],[1,2],[2,3],[3,4],[4,5],[5,0]],pos:[{x:350,y:55},{x:500,y:150},{x:500,y:300},{x:350,y:395},{x:200,y:300},{x:200,y:150}]},
+  complete4:{vertices:[0,1,2,3],edges:[[0,1],[0,2],[0,3],[1,2],[1,3],[2,3]],pos:[{x:175,y:100},{x:525,y:100},{x:525,y:340},{x:175,y:340}]},
+  bipartite:{vertices:[0,1,2,3,4,5],edges:[[0,3],[0,4],[0,5],[1,3],[1,4],[1,5],[2,3],[2,4],[2,5]],pos:[{x:120,y:110},{x:120,y:220},{x:120,y:330},{x:580,y:110},{x:580,y:220},{x:580,y:330}]},
+  wheel:{vertices:[0,1,2,3,4,5],edges:[[0,1],[0,2],[0,3],[0,4],[0,5],[1,2],[2,3],[3,4],[4,5],[5,1]],pos:[{x:350,y:220},{x:350,y:65},{x:510,y:148},{x:478,y:352},{x:222,y:352},{x:190,y:148}]}
+};
+const COLORS=['#ef4444','#3b82f6','#22c55e','#f59e0b','#a855f7','#ec4899','#14b8a6','#f97316'];
+let graph=JSON.parse(JSON.stringify(PRESETS.petersen));
+let vizPos=graph.pos.slice();
+let steps=[],stepIndex=0,stepColoring=null,playInterval=null,opCount=0,pendingAlg=null;
+
+// ════════════════════════════════════
+// PAGE NAV
+// ════════════════════════════════════
+function showPage(id,btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  btn.classList.add('active');
+  if(id==='benchmark')drawBenchChart('random');
+}
+function toggleColl(bodyId,btnId){
+  document.getElementById(bodyId).classList.toggle('open');
+  document.getElementById(btnId).classList.toggle('open');
+}
+
+// ════════════════════════════════════
+// VIZ MODE
+// ════════════════════════════════════
+function setVizMode(mode,btn){
+  btn.closest('.inner-tabs').querySelectorAll('.itab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('singleMode').style.display=mode==='single'?'':'none';
+  document.getElementById('compareMode').style.display=mode==='compare'?'':'none';
+}
+
+// ════════════════════════════════════
+// PSEUDOCODE TAB
+// ════════════════════════════════════
+function setPcTab(tab,btn){
+  btn.closest('.inner-tabs').querySelectorAll('.itab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('pcPanel').style.display=tab==='pc'?'':'none';
+  document.getElementById('cxPanel').style.display=tab==='cx'?'':'none';
+}
+
+// ════════════════════════════════════
+// PRESET / CUSTOM
+// ════════════════════════════════════
+function onPresetChange(){
+  const val=document.getElementById('presetSelect').value;
+  document.getElementById('customArea').style.display=val==='custom'?'block':'none';
+  if(val!=='custom'){
+    graph=JSON.parse(JSON.stringify(PRESETS[val]));
+    vizPos=graph.pos.slice();
+    doReset();updateStaticStats();
+    drawGraph(document.getElementById('graphCanvas'),graph,vizPos,null);
+  }
+}
+function applyCustom(){
+  try{
+    const v=document.getElementById('customV').value.split(',').map(s=>parseInt(s.trim())).filter(n=>!isNaN(n));
+    const e=document.getElementById('customE').value.trim().split(/\s+/).map(s=>{const p=s.split('-');return[parseInt(p[0]),parseInt(p[1])];}).filter(e=>!isNaN(e[0])&&!isNaN(e[1]));
+    if(!v.length){alert('Enter at least one vertex');return;}
+    graph={vertices:v,edges:e};
+    vizPos=layoutCircle(v,350,220,160);
+    doReset();updateStaticStats();
+    drawGraph(document.getElementById('graphCanvas'),graph,vizPos,null);
+  }catch(err){alert('Invalid input');}
+}
+function layoutCircle(verts,cx,cy,r){
+  return verts.map((v,i)=>({x:cx+r*Math.cos(2*Math.PI*i/verts.length-Math.PI/2),y:cy+r*Math.sin(2*Math.PI*i/verts.length-Math.PI/2)}));
+}
+
+// ════════════════════════════════════
+// ALGORITHM
+// ════════════════════════════════════
+const ALG_INFO={
+  welsh:{name:'Welsh-Powell',cx:'O(V log V + V·E) — near-optimal',short:'O(V log V + V·E)'},
+  dsatur:{name:'DSatur Heuristic',cx:'O(V²) — near-optimal',short:'O(V²)'},
+  greedy:{name:'Simple Greedy',cx:'O(V·E) — practical',short:'O(V·E)'},
+  exact:{name:'Exact Backtracking',cx:'O(k^V) — exponential',short:'O(k^V)'}
+};
+function onAlgChange(){
+  const alg=document.getElementById('algSelect').value;
+  document.getElementById('algTitle').textContent=ALG_INFO[alg].name;
+  document.getElementById('algComplexity').textContent=ALG_INFO[alg].cx;
+  document.getElementById('algCxLabel').textContent=ALG_INFO[alg].short;
+  updatePseudocode();updateComplexity();doReset();
+}
+
+function getNbrs(g,v){const n=[];for(const e of g.edges){if(e[0]===v)n.push(e[1]);if(e[1]===v)n.push(e[0]);}return n;}
+
+function greedyColoring(g){
+  const r={};let ops=0;
+  for(const v of g.vertices){
+    const used=new Set();
+    for(const e of g.edges){ops++;if(e[0]===v&&r[e[1]]!==undefined)used.add(r[e[1]]);if(e[1]===v&&r[e[0]]!==undefined)used.add(r[e[0]]);}
+    let c=0;while(used.has(c))c++;r[v]=c;
+  }
+  return{coloring:r,ops};
+}
+function welshColoring(g){
+  let ops=0;
+  const verts=[...g.vertices].sort((a,b)=>{
+    const da=g.edges.filter(e=>e[0]===a||e[1]===a).length;
+    const db=g.edges.filter(e=>e[0]===b||e[1]===b).length;
+    return db-da;
+  });
+  const r={};
+  for(const v of verts){
+    const used=new Set();
+    for(const e of g.edges){ops++;if(e[0]===v&&r[e[1]]!==undefined)used.add(r[e[1]]);if(e[1]===v&&r[e[0]]!==undefined)used.add(r[e[0]]);}
+    let c=0;while(used.has(c))c++;r[v]=c;
+  }
+  return{coloring:r,ops};
+}
+function dsaturColoring(g){
+  let ops=0;const r={};const uncolored=new Set(g.vertices);
+  while(uncolored.size>0){
+    let best=null,bestSat=-1,bestDeg=-1;
+    for(const v of uncolored){
+      const nc=new Set();for(const u of getNbrs(g,v)){ops++;if(r[u]!==undefined)nc.add(r[u]);}
+      const sat=nc.size,deg=getNbrs(g,v).length;
+      if(sat>bestSat||(sat===bestSat&&deg>bestDeg)){best=v;bestSat=sat;bestDeg=deg;}
+    }
+    const used=new Set();for(const u of getNbrs(g,best))if(r[u]!==undefined)used.add(r[u]);
+    let c=0;while(used.has(c))c++;r[best]=c;uncolored.delete(best);
+  }
+  return{coloring:r,ops};
+}
+function exactColoring(g){
+  const verts=g.vertices;const r={};let ops=0;
+  for(const v of verts)r[v]=-1;
+  function isSafe(v,c){for(const e of g.edges){ops++;if((e[0]===v&&r[e[1]]===c)||(e[1]===v&&r[e[0]]===c))return false;}return true;}
+  function solve(i){
+    if(i===verts.length)return true;
+    const v=verts[i];
+    for(let c=0;c<verts.length;c++){if(isSafe(v,c)){r[v]=c;if(solve(i+1))return true;r[v]=-1;}}
+    return false;
+  }
+  solve(0);return{coloring:r,ops};
+}
+function runAlg(alg,g){
+  if(alg==='greedy')return greedyColoring(g);
+  if(alg==='welsh')return welshColoring(g);
+  if(alg==='dsatur')return dsaturColoring(g);
+  if(alg==='exact')return exactColoring(g);
+}
+
+// ════════════════════════════════════
+// BUILD STEPS
+// ════════════════════════════════════
+function buildSteps(){
+  const alg=document.getElementById('algSelect').value;
+  if(alg==='exact'&&graph.vertices.length>12){pendingAlg=alg;document.getElementById('warnModal').classList.add('show');return;}
+  _doBuild(alg);
+}
+function closeModal(run){
+  document.getElementById('warnModal').classList.remove('show');
+  if(run&&pendingAlg)_doBuild(pendingAlg);
+  pendingAlg=null;
+}
+function _doBuild(alg){
+  doPause();steps=[];
+  let orderedVerts;
+  if(alg==='welsh'){orderedVerts=[...graph.vertices].sort((a,b)=>graph.edges.filter(e=>e[0]===b||e[1]===b).length-graph.edges.filter(e=>e[0]===a||e[1]===a).length);}
+  else{orderedVerts=[...graph.vertices];}
+  const res=runAlg(alg,graph);
+  stepColoring=res.coloring;opCount=res.ops;
+  const partial={};
+  for(let i=0;i<orderedVerts.length;i++){
+    const v=orderedVerts[i];
+    partial[v]=stepColoring[v];
+    const snap=Object.assign({},partial);
+    const nc=new Set(Object.values(snap)).size;
+    const usedByNb=new Set();
+    for(const e of graph.edges){if(e[0]===v&&snap[e[1]]!==undefined)usedByNb.add(snap[e[1]]);if(e[1]===v&&snap[e[0]]!==undefined)usedByNb.add(snap[e[0]]);}
+    const deg=graph.edges.filter(e=>e[0]===v||e[1]===v).length;
+    steps.push({coloring:snap,vertex:v,color:stepColoring[v],colorsUsed:nc,
+      explanation:buildExp(alg,v,stepColoring[v],usedByNb,deg,i,orderedVerts.length)});
+  }
+  stepIndex=0;
+  document.getElementById('stepCounterLabel').textContent='Step 0 / '+steps.length;
+  setStatus('running');updateStaticStats();
+  document.getElementById('algTitle').textContent=ALG_INFO[alg].name;
+  document.getElementById('algComplexity').textContent=ALG_INFO[alg].cx;
+  updateComparisonTable();
+  drawGraph(document.getElementById('graphCanvas'),graph,vizPos,{});
+  setStepExp('⚡ <strong>'+ALG_INFO[alg].name+'</strong> ready. '+steps.length+' steps to color '+graph.vertices.length+' vertices. Press ▶| Step or ▶ Play.');
+  document.getElementById('statOps').textContent=opCount.toLocaleString();
+}
+function buildExp(alg,v,color,used,deg,idx,total){
+  const usedStr=used.size>0?'Forbidden colors from neighbors: {'+[...used].map(c=>c+1).join(', ')+'}. ':'No neighbors colored yet. ';
+  const pfx={
+    welsh:`Welsh-Powell step ${idx+1}/${total}: Vertex <strong>${v}</strong> (degree ${deg}, highest-degree order). `,
+    dsatur:`DSatur step ${idx+1}/${total}: Vertex <strong>${v}</strong> chosen — highest saturation degree. `,
+    greedy:`Greedy step ${idx+1}/${total}: Vertex <strong>${v}</strong> processed in index order. `,
+    exact:`Backtrack step ${idx+1}/${total}: Vertex <strong>${v}</strong> assigned. `
+  }[alg];
+  return pfx+usedStr+`Assigned <strong style="color:${COLORS[color%COLORS.length]}">Color ${color+1}</strong> (smallest available).`;
+}
+
+// ════════════════════════════════════
+// PLAY / STEP / PAUSE / RESET
+// ════════════════════════════════════
+function doStep(){
+  if(!steps.length){buildSteps();return;}
+  if(stepIndex>=steps.length){setStatus('done');document.getElementById('stepCounterLabel').textContent='Step '+steps.length+' / '+steps.length+' — Done ✓';return;}
+  const s=steps[stepIndex++];
+  document.getElementById('stepCounterLabel').textContent='Step '+stepIndex+' / '+steps.length;
+  setStepExp(s.explanation);
+  document.getElementById('statC').textContent=s.colorsUsed;
+  document.getElementById('decisionBadge').textContent=s.colorsUsed+' colors used';
+  document.getElementById('decisionBadge').style.background='#0d2410';
+  document.getElementById('decisionBadge').style.color='var(--green)';
+  drawGraph(document.getElementById('graphCanvas'),graph,vizPos,s.coloring);
+  if(stepIndex===steps.length){setStatus('done');document.getElementById('statC').textContent=new Set(Object.values(s.coloring)).size;}
+}
+function doPlay(){
+  if(!steps.length)buildSteps();
+  if(playInterval)return;
+  const delay=parseInt(document.getElementById('speedSlider').value);
+  playInterval=setInterval(()=>{if(stepIndex>=steps.length){doPause();return;}doStep();},delay);
+}
+function doPause(){clearInterval(playInterval);playInterval=null;}
+function doReset(){
+  doPause();steps=[];stepIndex=0;stepColoring=null;opCount=0;
+  document.getElementById('stepCounterLabel').textContent='Step — / —';
+  document.getElementById('statC').textContent='—';
+  document.getElementById('statOps').textContent='0';
+  document.getElementById('statChi').textContent='—';
+  document.getElementById('chiDisplay').textContent='—';
+  document.getElementById('decisionBadge').textContent='—';
+  document.getElementById('decisionBadge').style.background='#1a2a4a';
+  document.getElementById('decisionBadge').style.color='var(--accent)';
+  document.getElementById('cmpBody').innerHTML='<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:13px;font-size:.77rem">Run ⚡ Build Steps to populate comparison</td></tr>';
+  setStatus('idle');
+  setStepExp('Click <strong>⚡ Build Steps</strong>, then <strong>▶| Step</strong> or <strong>▶ Play</strong> to walk through the algorithm one step at a time.');
+  updateStaticStats();
+  drawGraph(document.getElementById('graphCanvas'),graph,vizPos,null);
+}
+function setStatus(s){
+  const el=document.getElementById('statusPill');
+  el.className='status-pill';
+  if(s==='idle'){el.classList.add('pill-idle');el.textContent='Idle';}
+  else if(s==='running'){el.classList.add('pill-running');el.textContent='Running';}
+  else{el.classList.add('pill-done');el.textContent='Done ✓';}
+}
+function setStepExp(html){document.getElementById('stepExplanation').innerHTML=html;}
+
+// ════════════════════════════════════
+// DRAW GRAPH
+// ════════════════════════════════════
+function mkSvg(tag,attrs){const el=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const[k,v]of Object.entries(attrs))el.setAttribute(k,v);return el;}
+
+function scalePos(verts,pos,W,H){
+  const out={};if(!pos||!pos.length)return out;
+  const xs=pos.map(p=>p.x),ys=pos.map(p=>p.y);
+  const minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);
+  const pad=46,rx=maxX-minX||1,ry=maxY-minY||1;
+  for(let i=0;i<verts.length;i++){
+    if(!pos[i])continue;
+    out[verts[i]]={x:pad+(pos[i].x-minX)/rx*(W-2*pad),y:pad+(pos[i].y-minY)/ry*(H-2*pad)};
+  }
+  return out;
+}
+
+function drawGraph(svgEl,g,pos,coloring){
+  if(!svgEl)return;svgEl.innerHTML='';
+  const vb=(svgEl.getAttribute('viewBox')||'0 0 700 440').split(' ').map(Number);
+  const W=vb[2],H=vb[3];
+  const spos=scalePos(g.vertices,pos,W,H);
+  for(const e of g.edges){
+    const p1=spos[e[0]],p2=spos[e[1]];if(!p1||!p2)continue;
+    svgEl.appendChild(mkSvg('line',{x1:p1.x,y1:p1.y,x2:p2.x,y2:p2.y,stroke:'#30363d','stroke-width':'2.5'}));
+  }
+  for(let i=0;i<g.vertices.length;i++){
+    const v=g.vertices[i];const p=spos[v];if(!p)continue;
+    let fill='#1c2333',stroke='#444',sw='2';
+    if(coloring&&coloring[v]!==undefined&&coloring[v]!==-1){fill=COLORS[coloring[v]%COLORS.length];stroke='rgba(255,255,255,0.7)';sw='2';}
+    svgEl.appendChild(mkSvg('circle',{cx:p.x,cy:p.y,r:'22',fill,stroke,'stroke-width':sw}));
+    const lbl=mkSvg('text',{x:p.x,y:p.y+1,'text-anchor':'middle','dominant-baseline':'middle',fill:(coloring&&coloring[v]!==undefined&&coloring[v]!==-1)?'#000':'#c9d1d9','font-size':'13','font-weight':'700','font-family':'monospace'});
+    lbl.textContent=v;svgEl.appendChild(lbl);
+    if(coloring&&coloring[v]!==undefined&&coloring[v]!==-1){
+      const cl=mkSvg('text',{x:p.x,y:p.y+34,'text-anchor':'middle',fill:COLORS[coloring[v]%COLORS.length],'font-size':'10','font-family':'monospace'});
+      cl.textContent='c'+(coloring[v]+1);svgEl.appendChild(cl);
+    }
+  }
+  const legBox=document.getElementById('legendBox');
+  if(legBox&&coloring){
+    const uc=[...new Set(Object.values(coloring).filter(c=>c!==-1))];
+    legBox.innerHTML=uc.map(c=>`<div class="legend-item"><div class="leg-dot" style="background:${COLORS[c%COLORS.length]}"></div>Color ${c+1}</div>`).join('')+(uc.length?`<div class="legend-item" style="margin-left:auto">${uc.length} colors</div>`:'');
+  }
+}
+
+// ════════════════════════════════════
+// STATS / TABLE
+// ════════════════════════════════════
+function updateStaticStats(){
+  document.getElementById('statV').textContent=graph.vertices.length;
+  document.getElementById('statE').textContent=graph.edges.length;
+}
+function updateComparisonTable(){
+  const algs=['exact','welsh','dsatur','greedy'];
+  const res=algs.map(a=>({alg:a,...runAlg(a,graph)}));
+  const chi=Math.min(...res.map(r=>new Set(Object.values(r.coloring)).size));
+  document.getElementById('statChi').textContent=chi;
+  document.getElementById('chiDisplay').textContent=chi;
+  const maxC=Math.max(...res.map(r=>new Set(Object.values(r.coloring)).size));
+  const names={exact:'Exact Backtracking',welsh:'Welsh-Powell',dsatur:'DSatur',greedy:'Simple Greedy'};
+  const cx={exact:'O(k^V)',welsh:'O(V log V)',dsatur:'O(V²)',greedy:'O(V·E)'};
+  const cols={exact:'var(--red)',welsh:'var(--accent)',dsatur:'var(--green)',greedy:'var(--yellow)'};
+  document.getElementById('cmpBody').innerHTML=res.map(r=>{
+    const nc=new Set(Object.values(r.coloring)).size;
+    const pct=Math.round(nc/maxC*100);
+    return`<tr${nc===chi?' class="cmp-best"':''}>
+      <td style="color:${cols[r.alg]};font-weight:600">${names[r.alg]}</td>
+      <td><strong>${nc}</strong></td>
+      <td>${nc===chi?'<span style="color:var(--green)">= χ(G) ✓</span>':'<span style="color:var(--muted)">+'+(nc-chi)+'</span>'}</td>
+      <td style="font-family:monospace;font-size:.71rem;color:var(--muted)">${cx[r.alg]}</td>
+      <td><div class="bar-wrap"><div class="bar-fill" style="width:${pct}%;background:${cols[r.alg]}"></div></div></td></tr>`;
+  }).join('');
+}
+
+// ════════════════════════════════════
+// PSEUDOCODE & COMPLEXITY
+// ════════════════════════════════════
+function updatePseudocode(){
+  const alg=document.getElementById('algSelect').value;
+  const pc={
+    welsh:`WelshPowell(G):
+  Sort V by degree descending          // O(V log V)
+  color ← empty map
+  for each vertex v in sorted order:
+    forbidden ← { color[u] : (u,v) ∈ E, u colored }
+    color[v] ← smallest color NOT in forbidden
+  return color`,
+    dsatur:`DSatur(G):
+  color ← empty map
+  uncolored ← V
+  while uncolored ≠ ∅:
+    v ← vertex in uncolored with
+          max saturation degree         // distinct neighbor colors
+          (ties broken by total degree)
+    forbidden ← { color[u] : (u,v) ∈ E }
+    color[v] ← smallest color NOT in forbidden
+    uncolored ← uncolored \\ {v}
+  return color`,
+    greedy:`GreedyColoring(G):
+  color ← empty map
+  for each vertex v in V (index order):
+    forbidden ← { color[u] : (u,v) ∈ E, u colored }
+    color[v] ← smallest color NOT in forbidden
+  return color`,
+    exact:`ExactBacktracking(G):
+  color ← { v: -1 for all v ∈ V }
+  function isSafe(v, c):
+    for each (v,u) ∈ E:
+      if color[u] == c: return false
+    return true
+  function solve(i):
+    if i == |V|: return true
+    v ← V[i]
+    for c ← 0 to |V|-1:
+      if isSafe(v, c):
+        color[v] ← c
+        if solve(i+1): return true
+        color[v] ← -1          // backtrack
+    return false
+  solve(0)
+  return color`
+  };
+  document.getElementById('pseudocodeBox').textContent=pc[alg]||'';
+}
+function updateComplexity(){
+  const alg=document.getElementById('algSelect').value;
+  const cx={
+    welsh:`Welsh-Powell Algorithm
+────────────────────────────────
+Time:   O(V log V + V·E)
+  ↳ O(V log V)  sort by degree
+  ↳ O(V·E)      color assignment
+Space:  O(V)    color array
+────────────────────────────────
+Often achieves χ(G).
+High-degree vertices first.`,
+    dsatur:`DSatur Algorithm
+────────────────────────────────
+Time:   O(V²)
+  ↳ V rounds × O(V) scan
+Space:  O(V)    color + sat map
+────────────────────────────────
+Best greedy heuristic.
+Adapts dynamically to partial
+coloring. Often matches χ(G).`,
+    greedy:`Simple Greedy
+────────────────────────────────
+Time:   O(V·E)
+  ↳ Each vertex scans all edges
+Space:  O(V)    color array
+────────────────────────────────
+Fastest but worst quality.
+May use up to Δ+1 colors.
+Index order is worst-case.`,
+    exact:`Exact Backtracking
+────────────────────────────────
+Time:   O(k^V)
+  ↳ Try k colors × V vertices
+  ↳ Pruning reduces avg case
+Space:  O(V)    recursion stack
+────────────────────────────────
+Guaranteed optimal χ(G).
+Practical only for |V| ≤ 15.
+Exponential beyond that.`
+  };
+  document.getElementById('complexityBox').textContent=cx[alg]||'';
+}
+
+// ════════════════════════════════════
+// GROWTH CHART
+// ════════════════════════════════════
+function drawGrowthChart(){
+  const svgEl=document.getElementById('growthChart');if(!svgEl)return;
+  svgEl.innerHTML='';const W=700,H=240,ml=50,mr=18,mt=18,mb=38;const cw=W-ml-mr,ch=H-mt-mb;
+  for(let i=0;i<=5;i++){const y=mt+i*(ch/5);svgEl.appendChild(mkSvg('line',{x1:ml,y1:y,x2:W-mr,y2:y,stroke:'#21262d','stroke-dasharray':'4,4'}));}
+  svgEl.appendChild(mkSvg('line',{x1:ml,y1:mt,x2:ml,y2:H-mb,stroke:'#30363d'}));
+  svgEl.appendChild(mkSvg('line',{x1:ml,y1:H-mb,x2:W-mr,y2:H-mb,stroke:'#30363d'}));
+  const N=10;const maxV=Math.pow(3,N)*N;
+  function sx(x){return ml+((x-1)/(N-1))*cw;}
+  function sy(y){return H-mb-Math.min(y/maxV,1)*ch;}
+  function curve(pts,col,lbl,ly){
+    let d='';pts.forEach((p,i)=>{d+=(i===0?'M':'L')+sx(p.x)+','+sy(p.y);});
+    svgEl.appendChild(mkSvg('path',{d,stroke:col,fill:'none','stroke-width':'2.5'}));
+    pts.forEach(p=>{svgEl.appendChild(mkSvg('circle',{cx:sx(p.x),cy:sy(p.y),r:'3',fill:col}));});
+    const t=mkSvg('text',{x:ml+8,y:ly,fill:col,'font-size':'11','font-family':'monospace','font-weight':'700'});t.textContent=lbl;svgEl.appendChild(t);
+  }
+  const exact=[],welsh=[],dsat=[],gr=[];
+  for(let n=1;n<=N;n++){
+    exact.push({x:n,y:Math.min(Math.pow(3,n)*n,maxV)});
+    welsh.push({x:n,y:n*Math.log2(n+1)*n*2});
+    dsat.push({x:n,y:n*n*1.8});
+    gr.push({x:n,y:n*n});
+  }
+  curve(exact,'#ef4444','■ Exact O(k^V)',mt+13);
+  curve(welsh,'#3b82f6','╌ Welsh-Powell O(V log V)',mt+27);
+  curve(dsat,'#22c55e','╌╌ DSatur O(V²)',mt+41);
+  curve(gr,'#f59e0b','-- Greedy O(V·E)',mt+55);
+  for(let n=1;n<=N;n++){const t=mkSvg('text',{x:sx(n),y:H-mb+13,'text-anchor':'middle',fill:'#8b949e','font-size':'10','font-family':'monospace'});t.textContent=n;svgEl.appendChild(t);}
+  const xl=mkSvg('text',{x:ml+cw/2,y:H-2,'text-anchor':'middle',fill:'#8b949e','font-size':'11'});xl.textContent='Number of Vertices (V)';svgEl.appendChild(xl);
+}
+
+// ════════════════════════════════════
+// COMPARISON PAGE
+// ════════════════════════════════════
+function runFullComparison(){
+  const preset=document.getElementById('cmpPreset').value;
+  const g=JSON.parse(JSON.stringify(PRESETS[preset]));
+  const algs=['exact','welsh','dsatur','greedy'];
+  const svgIds=['fullCmp1','fullCmp2','fullCmp3','fullCmp4'];
+  const lblIds=['fullRes1','fullRes2','fullRes3','fullRes4'];
+  const aNames=['Exact Backtracking','Welsh-Powell','DSatur','Simple Greedy'];
+  const aCols=['var(--red)','var(--accent)','var(--green)','var(--yellow)'];
+  const res=algs.map(a=>runAlg(a,g));
+  const chi=Math.min(...res.map(r=>new Set(Object.values(r.coloring)).size));
+  algs.forEach((alg,i)=>{
+    const nc=new Set(Object.values(res[i].coloring)).size;
+    drawGraph(document.getElementById(svgIds[i]),g,g.pos,res[i].coloring);
+    document.getElementById(lblIds[i]).innerHTML=`<span style="color:${aCols[i]};font-weight:700">${nc} colors</span>`+(nc===chi?` <span style="color:var(--green)">= χ(G) ✓</span>`:`<span style="color:var(--muted)"> (+${nc-chi} over opt)</span>`);
+  });
+  const cx=['O(k^V)','O(V log V)','O(V²)','O(V·E)'];
+  document.getElementById('fullCmpBody').innerHTML=res.map((r,i)=>{
+    const nc=new Set(Object.values(r.coloring)).size;
+    return`<tr${nc===chi?' class="cmp-best"':''}>
+      <td style="color:${aCols[i]};font-weight:600">${aNames[i]}</td>
+      <td><strong>${nc}</strong></td>
+      <td>${nc===chi?'<span style="color:var(--green)">= χ(G) ✓</span>':'<span style="color:var(--muted)">+'+(nc-chi)+'</span>'}</td>
+      <td style="font-family:monospace;font-size:.71rem;color:var(--muted)">${cx[i]}</td>
+      <td>${nc===chi?'<span style="color:var(--green)">✓ Optimal</span>':'<span style="color:var(--yellow)">Heuristic</span>'}</td>
+      <td style="color:var(--muted);font-size:.71rem">${['Small graphs only','General use','Sparse graphs','Fast approx'][i]}</td></tr>`;
+  }).join('');
+}
+
+function runComparison(){
+  const exactRes=runAlg('exact',graph);const welshRes=runAlg('welsh',graph);
+  const nc1=new Set(Object.values(exactRes.coloring)).size;
+  const nc2=new Set(Object.values(welshRes.coloring)).size;
+  drawGraph(document.getElementById('cmp1'),graph,vizPos,exactRes.coloring);
+  drawGraph(document.getElementById('cmp2'),graph,vizPos,welshRes.coloring);
+  document.getElementById('cmpLbl1').innerHTML=`<strong>${nc1}</strong> colors (exact)`;
+  document.getElementById('cmpLbl2').innerHTML=`<strong>${nc2}</strong> colors (Welsh-Powell)`;
+}
+
+// ════════════════════════════════════
+// BENCHMARK
+// ════════════════════════════════════
+function makeBG(type,n){
+  const v=[...Array(n).keys()];const e=[];
+  if(type==='cycle'){for(let i=0;i<n;i++)e.push([i,(i+1)%n]);}
+  else if(type==='complete'){for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)e.push([i,j]);}
+  else if(type==='bipartite'){const h=Math.floor(n/2);for(let i=0;i<h;i++)for(let j=h;j<n;j++)e.push([i,j]);}
+  else{for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)if(Math.random()<0.35)e.push([i,j]);}
+  return{vertices:v,edges:e};
+}
+function runBenchmark(type){
+  const n=8;const g=makeBG(type,n);
+  const algs=['exact','welsh','dsatur','greedy'];
+  const names=['Exact Backtracking','Welsh-Powell','DSatur','Simple Greedy'];
+  const cols=['#ef4444','#3b82f6','#22c55e','#f59e0b'];
+  const res=algs.map(a=>runAlg(a,g));
+  const maxOps=Math.max(...res.map(r=>r.ops),1);
+  document.getElementById('benchBars').innerHTML=res.map((r,i)=>`
+    <div class="bench-bar-row">
+      <div class="bench-label">${names[i]}</div>
+      <div class="bench-bar-outer"><div class="bench-bar-inner" style="width:${Math.max(r.ops/maxOps*100,2)}%;background:${cols[i]}">${r.ops>15?r.ops+' ops':''}</div></div>
+      <div class="bench-val">${r.ops}</div>
+    </div>`).join('');
+  drawBenchChart(type);
+}
+function drawBenchChart(type){
+  const svgEl=document.getElementById('benchChart');if(!svgEl)return;
+  svgEl.innerHTML='';const W=700,H=260,ml=52,mr=18,mt=22,mb=38;const cw=W-ml-mr,ch=H-mt-mb;
+  for(let i=0;i<=4;i++){const y=mt+i*(ch/4);svgEl.appendChild(mkSvg('line',{x1:ml,y1:y,x2:W-mr,y2:y,stroke:'#21262d','stroke-dasharray':'4,4'}));}
+  svgEl.appendChild(mkSvg('line',{x1:ml,y1:mt,x2:ml,y2:H-mb,stroke:'#30363d'}));
+  svgEl.appendChild(mkSvg('line',{x1:ml,y1:H-mb,x2:W-mr,y2:H-mb,stroke:'#30363d'}));
+  const sizes=[2,3,4,5,6,7,8,9,10];const t=type||'random';
+  const data={exact:[],welsh:[],dsatur:[],greedy:[]};
+  for(const n of sizes){
+    const g=makeBG(t,n);
+    data.exact.push({x:n,y:runAlg('exact',g).ops});
+    data.welsh.push({x:n,y:runAlg('welsh',g).ops});
+    data.dsatur.push({x:n,y:runAlg('dsatur',g).ops});
+    data.greedy.push({x:n,y:runAlg('greedy',g).ops});
+  }
+  const maxY=Math.max(...Object.values(data).flat().map(p=>p.y),1);
+  function sx(x){return ml+((x-2)/(10-2))*cw;}
+  function sy(y){return H-mb-Math.min(y/maxY,1)*ch;}
+  [['exact','#ef4444','Exact'],['welsh','#3b82f6','Welsh-Powell'],['dsatur','#22c55e','DSatur'],['greedy','#f59e0b','Greedy']].forEach(([alg,col,lbl],pi)=>{
+    const pts=data[alg];let d='';pts.forEach((p,i)=>{d+=(i===0?'M':'L')+sx(p.x)+','+sy(p.y);});
+    svgEl.appendChild(mkSvg('path',{d,stroke:col,fill:'none','stroke-width':'2'}));
+    pts.forEach(p=>{svgEl.appendChild(mkSvg('circle',{cx:sx(p.x),cy:sy(p.y),r:'3',fill:col}));});
+    const lt=mkSvg('text',{x:W-mr-100,y:mt+12+pi*13,fill:col,'font-size':'10','font-family':'monospace','font-weight':'700'});lt.textContent='■ '+lbl;svgEl.appendChild(lt);
+  });
+  sizes.forEach(n=>{const t2=mkSvg('text',{x:sx(n),y:H-mb+13,'text-anchor':'middle',fill:'#8b949e','font-size':'10','font-family':'monospace'});t2.textContent=n;svgEl.appendChild(t2);});
+  const xl=mkSvg('text',{x:ml+cw/2,y:H-3,'text-anchor':'middle',fill:'#8b949e','font-size':'11'});xl.textContent='Vertices (V)';svgEl.appendChild(xl);
+}
+
+// ════════════════════════════════════
+// INIT
+// ════════════════════════════════════
+(function init(){
+  updateStaticStats();updatePseudocode();updateComplexity();
+  drawGraph(document.getElementById('graphCanvas'),graph,vizPos,null);
+  drawGrowthChart();
+})();
+</script>
+</body>
+</html>
